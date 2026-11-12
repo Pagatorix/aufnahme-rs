@@ -82,6 +82,22 @@ ol.schritte{margin:0;padding-left:20px}
 ol.schritte li{margin:4px 0}
 .hinweis{background:var(--acc-soft);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px 0}
 .rechnung{font-size:13px;color:var(--muted);margin-top:4px}
+ul.mass{list-style:none;padding:0;margin:0}
+ul.mass li{padding:8px 0;border-top:1px solid var(--line)}
+ul.mass li:first-child{border-top:0}
+ul.mass li.trenn{border-top:2px solid var(--line);padding:10px 0 2px;font-size:13px;font-weight:700;color:var(--muted)}
+.mk{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mass .d{font-size:14px;margin-top:3px}
+.mass .wer{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tag{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag.an{background:var(--acc);color:var(--acc-ink)}
+.tag.nein,.tag.erl{background:var(--ok-soft);color:var(--ok)}
+.tag.pruef{background:var(--warn-soft);color:var(--warn)}
+.tag.offen,.tag.entf{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag.zu{background:var(--bad-soft);color:var(--bad)}
+.fachzeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,210px);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.fachzeile label{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+@media (max-width:480px){.fachzeile{grid-template-columns:minmax(0,1fr)}}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn{border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:9px 14px;font-weight:600}
 .btn.zwei{background:none;color:var(--acc)}
@@ -173,10 +189,16 @@ table.r td,table.r th{border-top:1px solid var(--line);padding:6px 6px;text-alig
         </div>
       </details>
     </div>
+
+    <div class="card" id="k-faecher" hidden>
+      <h2>4 · Zweig und Fächer (Nachholfrist)</h2>
+      <div id="faecher"></div>
+    </div>
   </div>
 
   <div class="ergebnis">
     <div class="ampel st-leer" id="ampel"><div class="t"><span class="dot"></span><span>Angaben ergänzen</span></div></div>
+    <div class="card" id="k-mass"><h2>Maßnahmen</h2><ul class="mass" id="mass"></ul></div>
     <div class="card" id="k-pruef"><h2>Prüfpunkte</h2><ul class="pruef" id="pruef"></ul></div>
     <div class="card" id="k-schritte"><h2>Nächste Schritte</h2><ol class="schritte" id="schritte"></ol><div id="hinweise"></div></div>
     <div class="card">
@@ -252,9 +274,26 @@ const R = {
     { id: 'WS',  name: 'Wirtschaftsschule' },
     { id: 'SO',  name: 'anderes Bundesland, Ausland, Deutschklasse, Sonstiges' }
   ],
+  ergaenzt: '12.11.2026: Maßnahmen-Übersicht und Nachholfächer (Freigabe offen)',
+  // Wahlpflichtfächergruppen der Schule
+  gruppen: [['I', 'I – mathematisch-naturwissenschaftlich (Physik)'], ['II', 'II – wirtschaftswissenschaftlich (BwR)'],
+            ['IIIa', 'IIIa – fremdsprachlich (Französisch)'], ['IIIb', 'IIIb – musisch-gestalterisch (Kunst)']],
+  // Fächer mit möglichem Nachholbedarf (§ 7 Abs. 1 RSO), Stundentafel Anlage 1 RSO: Gruppe -> [erste, letzte Jgst.]
+  // rang: höheres Lehrziel in dieser Gruppe; basis: Fach läuft in anderer Form in allen Gruppen (Mathematik)
+  faecher: [
+    { id: 'E',   name: 'Englisch', g: { I: [5, 10], II: [5, 10], IIIa: [5, 10], IIIb: [5, 10] } },
+    { id: 'M',   name: 'Mathematik I', hilfe: 'eigenes Fach mit höherer Stundenzahl, höheres Lehrziel als Mathematik II',
+      g: { I: [7, 10] }, basis: { I: [5, 10], II: [5, 10], IIIa: [5, 10], IIIb: [5, 10] }, rang: { I: 2 } },
+    { id: 'Ph',  name: 'Physik', g: { I: [7, 10], II: [8, 10], IIIa: [8, 10], IIIb: [8, 10] }, rang: { I: 2 } },
+    { id: 'Ch',  name: 'Chemie', g: { I: [8, 10], II: [9, 10], IIIa: [9, 10], IIIb: [9, 10] } },
+    { id: 'BwR', name: 'BwR', hilfe: 'Betriebswirtschaftslehre/Rechnungswesen', g: { II: [7, 10], IIIa: [7, 8] }, rang: { II: 2 } },
+    { id: 'F',   name: 'Französisch', g: { IIIa: [7, 10] } },
+    { id: 'Ku',  name: 'Kunst (Wahlpflichtfach)', g: { IIIb: [7, 10] } },
+    { id: 'WR',  name: 'Wirtschaft und Recht', g: { I: [9, 9], II: [8, 9], IIIa: [9, 9], IIIb: [9, 9] } }
+  ],
   schritte: {
     A:  ['Anmeldung durch die Erziehungsberechtigten aufnehmen (§ 2 Abs. 1 RSO); Zeugnis zu den Unterlagen nehmen.'],
-    P:  ['Anmeldung aufnehmen; Probezeit bis zum ' + 'Termin des Zwischenzeugnisses festhalten.',
+    P:  ['Anmeldung aufnehmen; Ende der Probezeit festhalten (in der Regel Termin des Zwischenzeugnisses, mit Nachholfrist deren Ablauf).',
          'Vor Ende der Probezeit: Empfehlung der Klassenkonferenz einholen, Entscheidung durch die Schulleitung (§ 7 Abs. 2 RSO). Verlängerung aus besonderen Gründen bis Schuljahresende möglich (§ 7 Abs. 4 RSO).'],
     PU: ['Zum Probeunterricht anmelden (Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien).',
          'Ergebnis im Reiter „Probeunterricht“ auswerten.'],
@@ -328,7 +367,7 @@ function hjOptionen() {
 function fallFelder() {
   const j = S.j, her = $('her').value, hj = +$('hj').value;
   let h = '';
-  if (!j || !her) { $('fall').innerHTML = ''; auswerten(); return; }
+  if (!j || !her) { $('fall').innerHTML = ''; faecherFelder(); return; }
   if (her === 'GS' && hj === 4) {
     h += jaNein('gsEig', 'Übertrittszeugnis bezeichnet das Kind als geeignet für Realschule oder Gymnasium?');
     h += `<details><summary class="small">Hilfsrechner Notenschnitt (D, M, HSU)</summary><div class="noten">${notenSel('nD', 'Deutsch')}${notenSel('nM', 'Mathematik')}${notenSel('nH', 'HSU')}</div><div class="rechnung" id="rechn"></div></details>`;
@@ -371,11 +410,70 @@ function fallFelder() {
   }
   $('fall').innerHTML = h;
   $('fall').querySelectorAll('select,input').forEach(e => e.addEventListener(e.type === 'checkbox' ? 'change' : 'input', auswerten));
+  faecherFelder();
+}
+
+/* ---------- Abschnitt 4: Zweig und Fächer (Nachholfrist) ---------- */
+// Fächer der Zielklasse: schon begonnen (Frage „bisher unterrichtet?“) oder beginnen erst in der Ziel-Jgst.
+function relevanteFaecher(j, G, unterj) {
+  const fragen = [], beginnt = [];
+  R.faecher.forEach(f => {
+    const b = f.g[j <= 6 ? 'I' : G];
+    if (!b || j < b[0] || j > b[1]) return;
+    (b[0] < j || unterj ? fragen : beginnt).push(f);
+  });
+  return { fragen, beginnt };
+}
+// Vorbelegung beim Wechsel von einer Realschule: aus der Stundentafel der bisherigen Gruppe
+function abgeleitet(f, ag, G, hj) {
+  const b = (f.basis || f.g)[ag];
+  if (!b || b[0] > hj) return 'nein';
+  const rang = g => (f.rang && f.rang[g]) || 1;
+  return rang(G) > rang(ag) ? 'niedr' : 'ja';
+}
+const FA_OPT = [['', '–'], ['ja', 'ja, gleichwertig'], ['niedr', 'ja, niedrigeres Lehrziel'], ['nein', 'nein, nicht unterrichtet']];
+function faecherFelder() {
+  const j = S.j, her = $('her').value, hj = +$('hj').value || null, k = $('k-faecher');
+  const alt = {};
+  k.querySelectorAll('select,input').forEach(e => alt[e.id] = e.value);
+  if (!j || j < 6 || !her || her === 'GS') { k.hidden = true; $('faecher').innerHTML = ''; auswerten(); return; }
+  k.hidden = false;
+  let h = '<div class="hilfe">Nachholfrist (§ 7 Abs. 1 RSO) in Fächern der Zielklasse, die bisher nicht oder mit niedrigerem Lehrziel unterrichtet wurden.</div>';
+  if (j >= 7) h += jaNein('zg', 'Wahlpflichtfächergruppe an unserer Schule', '', [['', '– noch offen –'], ...R.gruppen]);
+  if (her === 'RS' && hj >= 7) h += jaNein('ag', 'Bisherige Wahlpflichtfächergruppe', 'Belegt die Fächer aus der Stundentafel vor (Anlage 1 RSO); Angaben bleiben änderbar.', [['', '–'], ...R.gruppen]);
+  h += '<div id="faListe"></div>';
+  h += '<div class="feld"><label for="faWeitere">Weitere Fächer mit Nachholbedarf (optional)</label><input type="text" id="faWeitere" autocomplete="off" placeholder="z. B. Biologie"></div>';
+  $('faecher').innerHTML = h;
+  ['zg', 'ag', 'faWeitere'].forEach(id => { if ($(id) && alt[id] != null && [...($(id).options || [{ value: alt[id] }])].some(o => o.value === alt[id])) $(id).value = alt[id]; });
+  if ($('zg')) $('zg').onchange = () => faListe(true);
+  if ($('ag')) $('ag').onchange = () => faListe(true);
+  $('faWeitere').oninput = auswerten;
+  faListe(false, alt);
+}
+function faListe(vorbelegen, alt) {
+  const j = S.j, el = $('faListe');
+  if (!el) return;
+  if (!alt) { alt = {}; el.querySelectorAll('select').forEach(e => alt[e.id] = e.value); }
+  const G = v('zg') || null, ag = v('ag'), hj = +$('hj').value || j;
+  if (j >= 7 && !G) { el.innerHTML = '<div class="hilfe">Gruppe wählen, dann erscheinen die Fächer.</div>'; auswerten(); return; }
+  const { fragen, beginnt } = relevanteFaecher(j, G, $('unterj').checked);
+  let h = fragen.length ? '<div class="lab small" style="font-weight:600;margin-top:8px">Bisher unterrichtet?</div>' : '';
+  h += fragen.map(f => `<div class="fachzeile"><label for="fa_${f.id}">${f.name}${f.hilfe ? `<div class="hilfe" style="font-weight:400">${f.hilfe}</div>` : ''}</label><select id="fa_${f.id}">${FA_OPT.map(([w, t]) => `<option value="${w}">${t}</option>`).join('')}</select></div>`).join('');
+  if (beginnt.length) h += `<div class="hilfe">Beginnt erst in Jgst. ${j}: ${beginnt.map(f => f.name).join(', ')}. Bei Eintritt zum Schuljahresbeginn ist hier nichts nachzuholen (Auslegung, Frage an die MB-Dienststelle offen).</div>`;
+  if (!fragen.length && !beginnt.length) h = '<div class="hilfe">In dieser Gruppe und Jahrgangsstufe kein Fach mit typischem Nachholbedarf.</div>';
+  el.innerHTML = h;
+  fragen.forEach(f => {
+    const s = $('fa_' + f.id);
+    if (vorbelegen && $('her').value === 'RS' && ag) s.value = abgeleitet(f, ag, G, hj);
+    else if (alt['fa_' + f.id]) s.value = alt['fa_' + f.id];
+    s.onchange = auswerten;
+  });
   auswerten();
 }
 
 /* ---------- Hilfsfunktionen ---------- */
 const v = id => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : undefined; };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = x => x.toFixed(2).replace('.', ',');
 const abgeschnitten = (summe, n) => fmt(Math.floor(summe / n * 100) / 100);
 function alterAmStichtag(geb, jahr) {
@@ -505,12 +603,110 @@ function rsFall(j, hj, r) {
   return x;
 }
 
+/* ---------- Maßnahmen: was ist festzusetzen? ---------- */
+const ST = { an: 'anzusetzen', nein: 'nicht nötig', pruef: 'prüfen', offen: 'Angaben fehlen', zu: 'nicht zulässig', entf: 'entfällt', erl: 'erledigt' };
+function nachholfrist(c) {
+  if (!c.fall) return { st: 'offen', t: 'Angaben zum Fall vervollständigen.' };
+  if (c.fall.stufe === 'X') return { st: 'entf', t: 'Aufnahme nicht möglich.' };
+  const G = v('zg');
+  if (c.j >= 7 && !G) return { st: 'offen', t: 'Wahlpflichtfächergruppe in Abschnitt 4 angeben.' };
+  const { fragen, beginnt } = relevanteFaecher(c.j, G, c.unterj);
+  const nach = [], fehlt = [];
+  fragen.forEach(f => {
+    const w = v('fa_' + f.id);
+    if (!w) fehlt.push(f.name);
+    else if (w === 'nein') nach.push(f.name + ' (bisher nicht unterrichtet)');
+    else if (w === 'niedr') nach.push(f.name + ' (höheres Lehrziel)');
+  });
+  const weitere = (v('faWeitere') || '').trim();
+  if (weitere) nach.push(weitere);
+  const zusatz = beginnt.length ? ` ${beginnt.map(f => f.name).join(', ')}: beginnt erst in Jgst. ${c.j}, bei Eintritt zum Schuljahresbeginn kein Nachholbedarf (Auslegung, Frage an die MB-Dienststelle offen).` : '';
+  if (nach.length) return { st: 'an', faecher: nach,
+    t: `Fächer: ${nach.join(', ')}. Frist von höchstens einem Schuljahr mit konkretem Datum; Nachweis durch Teilnahme an Schulaufgaben oder Prüfung am Fristende; Befreiung von Leistungsnachweisen möglich; Bescheid an die Eltern (Vorlage RSK_Bescheid_Nachholfrist_2026).` + (fehlt.length ? ` Noch offen: ${fehlt.join(', ')}.` : '') };
+  if (fehlt.length) return { st: 'offen', t: `In Abschnitt 4 angeben, ob bisher unterrichtet: ${fehlt.join(', ')}.` + zusatz };
+  return { st: 'nein', t: (fragen.length ? 'Die laufenden Fächer wurden bisher gleichwertig unterrichtet.' : 'Kein Fach mit Nachholbedarf.') + zusatz };
+}
+function massnahmen(c) {
+  const L = [], f = c.fall, s = f && f.stufe, j = c.j, her = c.her;
+  const add = (m, st, t, par = '', wer = '') => L.push({ m, st, t, par, wer });
+  if (!j || !her) return L;
+  const X = s === 'X', offen = 'Angaben zum Fall vervollständigen.';
+
+  if (j === 5) {
+    if (!f) add('Probeunterricht', 'offen', offen);
+    else if (s === 'PU') add('Probeunterricht', 'an', 'In Deutsch und Mathematik: Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien; Auswertung im Reiter „Probeunterricht“.', '§ 3 RSO', 'Realschule (Durchführung); zweimal Note 4: Aufnahme auf Antrag der Eltern');
+    else if (X) add('Probeunterricht', 'zu', f.par.indexOf('§ 3 Abs. 3') >= 0 ? 'Kein zweiter Probeunterricht im selben Kalenderjahr.' : 'Für diesen Fall nicht vorgesehen.', f.par);
+    else if (s === 'E') add('Probeunterricht', 'pruef', 'Einzelfall: Ob ein Probeunterricht nötig ist, klärt die Schulleitung.', '§§ 2, 3 RSO', 'Schulleitung');
+    else add('Probeunterricht', 'nein', f.text, f.par);
+    if (s === 'A' && v('puGym') === '44') add('Antrag der Erziehungsberechtigten', 'an', 'Schriftlichen Antrag auf Aufnahme einholen (Probeunterricht am Gymnasium mit zweimal Note 4).', '§ 2 Abs. 4 RSO', 'Erziehungsberechtigte');
+    add('Aufnahmeprüfung', 'entf', 'Gibt es nur bei Aufnahme in eine höhere Jgst.; in Jgst. 5 tritt der Probeunterricht an ihre Stelle.', '§ 5 Abs. 1 RSO');
+    add('Probezeit', 'entf', 'Gibt es nur bei Aufnahme in eine höhere Jgst.', '§ 5 Abs. 1 RSO');
+    add('Nachholfrist', 'entf', 'Bei Eintritt in Jgst. 5 nicht vorgesehen.', '§ 7 Abs. 1 RSO');
+  } else {
+    // Aufnahmeprüfung
+    if (!f) add('Aufnahmeprüfung', 'offen', offen);
+    else if (s === 'AP') {
+      let t = 'Schriftlich in Deutsch, Englisch und Mathematik, gegebenenfalls mündlich; in der Regel alle Vorrückungsfächer der Jgst. ' + (j - 1) + ' der Realschule. Entfällt in Fächern ohne bisherigen Pflichtunterricht sowie bei mindestens Note 4 (Gymnasium, Wirtschaftsschule, M-Klasse) bzw. Note 2 (Mittelschule) im Jahreszeugnis.';
+      if (her === 'MS') {
+        const frei = [['nD', 'Deutsch'], ['nE', 'Englisch'], ['nM', 'Mathematik']].filter(([id]) => +v(id) && +v(id) <= 2).map(([id, n]) => `${n} (Note ${v(id)})`);
+        if (frei.length) t += ' Nach dem Jahreszeugnis entfällt die Prüfung in: ' + frei.join(', ') + '.';
+      }
+      if (j >= 7) t += ' Nicht bestanden: Wertung als bestanden für die niedrigere Jgst. möglich.';
+      add('Aufnahmeprüfung', 'an', t, '§ 6 RSO', 'Schulleitung entscheidet über das Bestehen (§ 6 Abs. 2)');
+    }
+    else if (X && f.par.indexOf('§ 5 Abs. 3') >= 0) add('Aufnahmeprüfung', 'zu', `Nach versagtem Vorrücken im folgenden Schuljahr keine Aufnahmeprüfung für Jgst. ${j}.`, '§ 5 Abs. 3 RSO');
+    else if (X) add('Aufnahmeprüfung', 'entf', 'Aufnahme nicht möglich.', f.par);
+    else if (s === 'E') add('Aufnahmeprüfung', 'pruef', 'Die Aufnahme in eine höhere Jgst. setzt grundsätzlich eine Aufnahmeprüfung voraus; Vergleichbarkeit der bisherigen Zeugnisse prüfen.', '§ 5 Abs. 1, § 8 RSO', 'Schulleitung');
+    else add('Aufnahmeprüfung', 'nein', her === 'RS' ? 'Schulwechsel zwischen Realschulen bzw. Wiederholung.' : f.text, f.par);
+
+    // Probezeit (Ende hängt von der Nachholfrist ab)
+    const nf = nachholfrist(c);
+    if (!f) add('Probezeit', 'offen', offen);
+    else if (X) add('Probezeit', 'entf', 'Aufnahme nicht möglich.');
+    else if (s === 'P' && f.par.indexOf('§ 26') >= 0) add('Probezeit', 'an', 'Aus dem Vorrücken auf Probe: bis 15. Dezember, in besonderen Fällen um höchstens zwei Monate verlängerbar.', '§ 26 Abs. 3 RSO', 'Lehrerkonferenz auf Empfehlung der Klassenkonferenz');
+    else if (s === 'P' || s === 'AP') {
+      let t = (s === 'AP' ? 'Nach bestandener Aufnahmeprüfung. ' : '') +
+        (nf.st === 'an' ? 'Endet mit Ablauf der Nachholfrist (§ 7 Abs. 4 Satz 2).' : 'Dauer in der Regel bis zum Termin des Zwischenzeugnisses.') +
+        ' Aus besonderen Gründen längstens bis zum Schuljahresende verlängerbar; dann gelten die Vorrückungsbestimmungen.';
+      if (c.unterj) t += ' Bei Aufnahme nach dem Zwischenzeugnis: Ende ausdrücklich festlegen, längstens bis zum Schuljahresende (Auslegung).';
+      add('Probezeit', 'an', t, '§ 5 Abs. 1, § 7 Abs. 2–4 RSO', 'Schulleitung auf Empfehlung der Klassenkonferenz (§ 7 Abs. 2)');
+    }
+    else if (s === 'E') add('Probezeit', 'pruef', 'Bei Aufnahme in eine höhere Jgst. grundsätzlich vorgesehen; Gastschüler:innen: Probezeit längstens bis zum Zwischenzeugnis.', '§ 5 Abs. 1, § 8 Abs. 3 RSO', 'Schulleitung');
+    else if (her === 'GYM' && c.hj === j) add('Probezeit', 'nein', 'Gymnasium in dieselbe Jgst. (VBR-Auslegung, Entscheidung der Schulleitung vom 02.10.2026).', 'VBR, § 7 Abs. 3 RSO');
+    else if (her === 'GYM') add('Probezeit', 'nein', 'Vorrückungserlaubnis am Gymnasium: Probezeit entfällt.', '§ 7 Abs. 3 Satz 1 RSO');
+    else add('Probezeit', 'nein', her === 'RS' ? 'Schulwechsel zwischen Realschulen bzw. Wiederholung: keine Aufnahme in eine höhere Jgst.' : f.text, f.par);
+
+    // Nachholfrist
+    add('Nachholfrist', nf.st, nf.t, her === 'RS' ? '§ 10 Abs. 4 i. V. m. § 7 Abs. 1 RSO' : '§ 7 Abs. 1 RSO',
+      nf.st === 'an' ? 'Schulleitung setzt die Frist und entscheidet über eine Befreiung' : '');
+    if (nf.st !== 'entf' && j >= 8 && v('fa_E') === 'nein')
+      add('Ersatz von Englisch', 'pruef', 'Statt einer Nachholfrist in Englisch kann im Einzelfall genehmigt werden, Englisch durch eine andere Fremdsprache zu ersetzen (unbillige Härte).', '§ 16 Abs. 3 RSO', 'Ministerialbeauftragte:r');
+  }
+
+  // Weitere Entscheidungen (nur wenn ausgelöst)
+  const W = [];
+  const w = (m, st, t, par, wer) => W.push({ m, st, t, par, wer });
+  if (c.altAusn) w('Ausnahme Altersgrenze', 'an', `Das ${j + R.altersversatz}. Lebensjahr ist am 30.09. vollendet; Aufnahme nur als Ausnahme in besonderen Fällen, begründet entscheiden.`, '§ 2 Abs. 2 Nr. 2, § 5 Abs. 1 RSO', 'Schulleitung');
+  if (c.hdAusn) w('Ausnahme Höchstausbildungsdauer', 'an', 'Antrag auf Ausnahme stellen.', '§ 15 Abs. 3 RSO, § 45 BaySchO', 'Ministerialbeauftragte:r');
+  if (c.wvLK) w('Anwendung des Wiederholungsverbots', 'an', 'Frühere Pflichtwiederholung an einer anderen Schulart: Entscheidung, ob das Verbot angewendet wird.', 'Art. 53 Abs. 5 Satz 2 BayEUG', 'Lehrerkonferenz');
+  if (s === 'SL' && her === 'RS') w('Befreiung vom Wiederholungsverbot', 'an', 'Nur wenn der Misserfolg nicht auf mangelnder Eignung oder schuldhaftem Verhalten beruht.', 'Art. 53 Abs. 5 Satz 1 BayEUG', 'Lehrerkonferenz');
+  if (her === 'MS' && R.msJgstNr2.includes(j) && s === 'P') {
+    if (v('ber') === 'ja') w('Beratungsgespräch der Eltern', 'erl', 'Hat stattgefunden.', '§ 5 Abs. 2 Nr. 2 RSO', 'Realschule');
+    else if (v('ber') === 'offen') w('Beratungsgespräch der Eltern', 'an', 'Vor der Aufnahme führen; Voraussetzung für die Aufnahme ohne Prüfung.', '§ 5 Abs. 2 Nr. 2 RSO', 'Realschule');
+  }
+  if (v('unters') && !X) w('Bestätigung der abgebenden Schule', 'an', 'Kein Antrag auf Ausschluss von allen Schulen; sonst ist der Übertritt unzulässig.', '§ 10 Abs. 3 RSO', 'abgebende Schule');
+  if (c.unterj && !X) w('Wichtiger Grund (unterjährig)', 'pruef', 'Grund, z. B. Umzug, prüfen und dokumentieren.', '§ 2 Abs. 8, § 10 Abs. 2 RSO', 'Schulleitung');
+  if (v('alt')) w('Gültigkeit des Zeugnisses', 'pruef', 'Zeugnis nicht aus dem unmittelbar vorangegangenen Schuljahr: Einzelfall prüfen.', '§ 2 Abs. 5, § 5 Abs. 1 RSO', 'Schulleitung');
+  if (W.length) L.push({ trenn: 'Weitere Entscheidungen' }, ...W);
+  return L;
+}
+
 /* ---------- Gesamtauswertung ---------- */
 let letztes = null;
 function auswerten() {
   const j = S.j, her = $('her').value, hj = +$('hj').value || null, sj = +$('sj').value;
   const pruef = [], schritte = [], hinweise = [];
-  let stufe = null, sub = '';
+  let stufe = null, sub = '', altAusn = false, hdAusn = false, wvLK = false;
 
   // Rechner für Notenschnitt
   if ($('rechn')) {
@@ -539,6 +735,7 @@ function auswerten() {
     const grenze = j + R.altersversatz, a = alterAmStichtag(geb, sj);
     const st = `30.09.${sj}`;
     if (a >= grenze) {
+      altAusn = true;
       pruef.push({ st: 'warn', t: `Alter: am ${st} ${a} Jahre – das ${grenze}. Lebensjahr ist vollendet. Aufnahme nur als Ausnahme in besonderen Fällen; Entscheidung der Schulleitung.`, par: '§ 2 Abs. 2 Nr. 2, § 5 Abs. 1 RSO' });
       if (!stufe || R.stufen[stufe].rang < 3) { stufe = 'SL'; sub = 'Altersgrenze – Ausnahme durch die Schulleitung'; }
       schritte.push('Ausnahme wegen Überschreitung der Altersgrenze prüfen und begründet entscheiden (Schulleitung).');
@@ -553,6 +750,7 @@ function auswerten() {
   else if (j && jahre !== null) {
     const rest = 10 - j + 1, ges = jahre + rest;
     if (ges > R.hoechstdauer) {
+      hdAusn = true;
       pruef.push({ st: 'warn', t: `Höchstausbildungsdauer: ${jahre} bisherige + ${rest} verbleibende Jahre bis zum Abschluss = ${ges} > ${R.hoechstdauer}. Ausnahme nur durch die Ministerialbeauftragte bzw. den Ministerialbeauftragten.`, par: '§ 15 Abs. 2, 3 RSO, § 45 BaySchO' });
       if (!stufe || R.stufen[stufe].rang < 3) { stufe = 'SL'; sub = 'Höchstausbildungsdauer – Ausnahme durch die Ministerialbeauftragte bzw. den Ministerialbeauftragten'; }
       schritte.push('Antrag auf Ausnahme bei der Dienststelle der Ministerialbeauftragten bzw. des Ministerialbeauftragten (§ 15 Abs. 3 RSO).');
@@ -564,6 +762,7 @@ function auswerten() {
   if (j && her) {
     const istWdh = j >= 6 && hj === j && her !== 'RS' && her !== 'SO';   // Eintritt in dieselbe Jgst. = Wiederholung möglich
     if (wdh === 'andere' && istWdh) {
+      wvLK = true;
       pruef.push({ st: 'warn', t: 'Frühere Pflichtwiederholung an einer anderen Schulart: Die Lehrerkonferenz entscheidet, ob das Wiederholungsverbot anzuwenden ist.', par: 'Art. 53 Abs. 5 Satz 2 BayEUG' });
       if (!stufe || R.stufen[stufe].rang < 3) { stufe = 'SL'; sub = 'Entscheidung der Lehrerkonferenz zum Wiederholungsverbot'; }
       schritte.push('Anwendung von Art. 53 Abs. 3 BayEUG in der Lehrerkonferenz klären.');
@@ -581,9 +780,10 @@ function auswerten() {
     pruef.push({ st: 'warn', t: 'Das Zeugnis gilt nur für den Übertritt im folgenden Schuljahr – Einzelfall prüfen.', par: '§ 2 Abs. 5, § 5 Abs. 1 RSO' });
     if (!stufe || R.stufen[stufe].rang < 3) { stufe = 'E'; sub = 'Zeugnis nicht aus dem vorangegangenen Schuljahr'; }
   }
-  if (stufe && stufe !== 'X' && j >= 7 && her !== 'RS') hinweise.push('Zweigzuordnung klären (I Physik, II BwR, IIIa Französisch, IIIb Kunst); Fächer mit höherem Lehrziel oder ohne bisherigen Unterricht: Nachholfrist von höchstens einem Schuljahr durch die Schulleitung (§ 7 Abs. 1 RSO).');
   if (stufe && stufe !== 'X' && j === 6) hinweise.push('Die Wahl der Wahlpflichtfächergruppe erfolgt im Lauf der Jgst. 6.');
-  if (stufe && stufe !== 'X' && j >= 7 && her === 'RS') hinweise.push('Wechsel der Wahlpflichtfächergruppe: Nachholfrist nach § 10 Abs. 4 i. V. m. § 7 Abs. 1 RSO.');
+  const mass = massnahmen({ j, her, hj, fall, altAusn, hdAusn, wvLK, unterj: $('unterj').checked });
+  const nfz = mass.find(x => x.m === 'Nachholfrist' && x.st === 'an');
+  if (nfz) schritte.push('Nachholfrist festsetzen: Fristende, Form des Nachweises, gegebenenfalls Befreiung; Bescheid an die Eltern, ASV-Eintrag (Ablauf: Wiki-Seite Nachholfrist).');
   if (stufe === 'P' && fall && fall.stufe === 'P' && fall.par.indexOf('§ 26') < 0) hinweise.push('Probezeit nicht bestanden: Bei ausreichendem Leistungsstand Zurückverweisung in die vorhergehende Jgst. möglich, gilt nicht als Wiederholung (§ 7 Abs. 5 RSO).');
 
   // Anzeige
@@ -606,7 +806,10 @@ function auswerten() {
   const uniq = [...new Set(schritte)];
   $('schritte').innerHTML = uniq.map(s => `<li>${s}</li>`).join('') || '<li class="muted">–</li>';
   $('hinweise').innerHTML = [...new Set(hinweise)].map(h => `<div class="hinweis">${h}</div>`).join('');
-  letztes = { stufe, sub, pruef, schritte: uniq, hinweise: [...new Set(hinweise)], j, her, hj, sj, geb };
+  $('mass').innerHTML = mass.length ? mass.map(x => x.trenn ? `<li class="trenn">${x.trenn}</li>` :
+    `<li><div class="mk"><b>${x.m}</b><span class="tag ${x.st}">${ST[x.st]}</span></div><div class="d">${esc(x.t)} ${x.par ? `<span class="par">${x.par}</span>` : ''}</div>${x.wer ? `<div class="wer">Zuständig: ${x.wer}</div>` : ''}</li>`).join('')
+    : '<li class="muted small">Ziel-Jahrgangsstufe und Herkunft wählen.</li>';
+  letztes = { stufe, sub, pruef, schritte: uniq, hinweise: [...new Set(hinweise)], mass, j, her, hj, sj, geb };
 }
 
 /* ---------- Druck ---------- */
@@ -614,7 +817,6 @@ function drucken() {
   const L = letztes || {};
   const herName = (R.herkunft.find(h => h.id === L.her) || {}).name || '–';
   const s = L.stufe ? R.stufen[L.stufe] : null;
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const name = $('name').value.trim();
   const zeilen = [
     ['Name', name ? esc(name) : '…………………………………………'],
@@ -623,16 +825,19 @@ function drucken() {
     ['Geburtsdatum', L.geb ? datum(L.geb) : '–'],
     ['Herkunft', esc(herName) + (L.hj ? `, Jgst. ${L.hj}` : '')]
   ];
+  if (v('zg')) zeilen.push(['Wahlpflichtfächergruppe', esc(R.gruppen.find(g => g[0] === v('zg'))[1])]);
+  const mass = (L.mass || []).filter(x => !x.trenn);
   $('druck').innerHTML = `
     <div class="kopfz"><span>${esc(R.schule)}</span><span>${datum(new Date())}</span></div>
     <h1>Prüfung der Aufnahmevoraussetzungen</h1>
     <table>${zeilen.map(([a, b]) => `<tr><td style="width:32%">${a}</td><td>${b}</td></tr>`).join('')}</table>
     <div class="ampel" style="padding:6pt 8pt;margin:8pt 0"><b>Ergebnis: ${s ? (L.stufe === 'AP' && L.j === 5 ? R.stufen.PU.titel : s.titel) : 'unvollständig'}</b>${L.sub || (s && s.sub) ? ' – ' + esc(L.sub || s.sub) : ''}</div>
+    ${mass.length ? `<h3>Maßnahmen</h3><table>${mass.map(x => `<tr><td style="width:24%"><b>${esc(x.m)}</b></td><td style="width:15%">${ST[x.st]}</td><td>${esc(x.t)}${x.par ? ` <i>(${esc(x.par)})</i>` : ''}${x.wer ? `<br><small>Zuständig: ${esc(x.wer)}</small>` : ''}</td></tr>`).join('')}</table>` : ''}
     <h3>Prüfpunkte</h3><table>${(L.pruef || []).map(p => `<tr><td style="width:6%">${{ ok: '✓', warn: '!', bad: '✕', na: '–' }[p.st]}</td><td>${esc(p.t)}${p.par ? ` <i>(${esc(p.par)})</i>` : ''}</td></tr>`).join('')}</table>
     <h3>Nächste Schritte</h3><ol>${(L.schritte || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     ${(L.hinweise || []).length ? `<h3>Hinweise</h3><ul>${L.hinweise.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <div class="unterschrift"><div>Ort, Datum</div><div>Schulleitung</div></div>
-    <div class="fuss">${esc(R.disclaimer)} Regelstand ${R.stand} (${esc(R.rechtsstand)}).</div>`;
+    <div class="fuss">${esc(R.disclaimer)} Regelstand ${R.stand} (${esc(R.rechtsstand)}); ergänzt ${esc(R.ergaenzt)}.</div>`;
   window.print();
 }
 
@@ -660,7 +865,7 @@ function puInit() {
 function info() {
   $('infoInhalt').innerHTML = `
     <h2>Grundlagen</h2>
-    <p>Regelstand <b>${R.stand}</b> · ${R.rechtsstand}.<br>Entscheidungstabellen: Wiki-Seite <i>synthesen/aufnahme-regelwerk</i> (freigegeben durch die Schulleitung).</p>
+    <p>Regelstand <b>${R.stand}</b> · ${R.rechtsstand}.<br>Ergänzt ${R.ergaenzt}.<br>Entscheidungstabellen: Wiki-Seite <i>synthesen/aufnahme-regelwerk</i> (freigegeben durch die Schulleitung).</p>
     <table class="r">
       <tr><th>Ergebnis</th><th>Bedeutung</th></tr>
       ${Object.entries(R.stufen).map(([k, s]) => `<tr><td><b>${s.titel}</b></td><td>${s.sub || (k === 'SL' ? 'Alter: Schulleitung · Höchstausbildungsdauer: Ministerialbeauftragte:r · Wiederholungsverbot: Lehrerkonferenz' : k === 'X' ? 'rechtlich ausgeschlossen' : '')}</td></tr>`).join('')}
@@ -672,6 +877,8 @@ function info() {
       <li><b>Jgst. 6–10:</b> grundsätzlich Aufnahmeprüfung und Probezeit; Ausnahmen für Gymnasium, Wirtschaftsschule, M-Klasse (§ 5 Abs. 2 Nr. 1) und Mittelschule mit Schnitt 2,00 in D/E/M (§ 5 Abs. 2 Nr. 2, nur Jgst. 6–9); Probezeit entfällt bei Vorrückungserlaubnis am Gymnasium (§ 7 Abs. 3).</li>
       <li><b>Höchstausbildungsdauer</b> 8 Schuljahre (§ 15 RSO, § 48 Abs. 3 BaySchO) und <b>Wiederholungsverbot</b> (Art. 53 Abs. 3, 5 BayEUG).</li>
       <li><b>Schulwechsel</b> zwischen Realschulen (§ 10 RSO); unterjährige Aufnahme nur aus wichtigem Grund (§ 2 Abs. 8 RSO).</li>
+      <li><b>Maßnahmen:</b> Probeunterricht, Aufnahmeprüfung, Probezeit und Nachholfrist werden je Fall einzeln ausgewiesen (anzusetzen, nicht nötig, prüfen, nicht zulässig), dazu weitere Entscheidungen mit Zuständigkeit (Ausnahmen, Wiederholungsverbot, Beratungsgespräch).</li>
+      <li><b>Nachholfrist</b> (§ 7 Abs. 1 RSO): Fächer der Zielklasse nach der Stundentafel (Anlage 1 RSO), die bisher nicht oder mit niedrigerem Lehrziel unterrichtet wurden. Fächer, die erst in der Ziel-Jgst. beginnen, gelten bei Eintritt zum Schuljahresbeginn nicht als Nachholfach (Auslegung, Frage an die MB-Dienststelle offen). Englisch ab Jgst. 8: Ersatz durch andere Fremdsprache möglich (§ 16 Abs. 3 RSO).</li>
     </ul>
     <p class="small muted">Es werden keine Eingaben gespeichert. Der Name im Ausdruck existiert nur, solange die Seite geöffnet ist.</p>`;
 }
@@ -685,6 +892,7 @@ function neu() {
   seg($('ziel'), [5, 6, 7, 8, 9, 10], x => { S.j = +x; herkunftOptionen(); }, null);
   $('her').innerHTML = '<option value="">– zuerst Ziel-Jgst. wählen –</option>';
   $('hj').innerHTML = ''; $('f-hj').hidden = true; $('fall').innerHTML = '';
+  $('faecher').innerHTML = ''; $('k-faecher').hidden = true;
   auswerten();
 }
 $('her').onchange = hjOptionen;
