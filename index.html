@@ -102,7 +102,6 @@ ul.mass li.trenn{border-top:2px solid var(--line);padding:10px 0 2px;font-size:1
 .btn{border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:9px 14px;font-weight:600}
 .btn.zwei{background:none;color:var(--acc)}
 footer{max-width:1000px;margin:0 auto;padding:4px 16px 24px;font-size:12.5px;color:var(--muted)}
-.pu-gross{font-size:22px;font-weight:700}
 table.r{border-collapse:collapse;width:100%;font-size:14px}
 table.r td,table.r th{border-top:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
 .mini{display:none;border:0;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;margin-left:auto}
@@ -128,7 +127,6 @@ table.r td,table.r th{border-top:1px solid var(--line);padding:6px 6px;text-alig
   <div class="kopf"><h1>Aufnahme an die Realschule</h1><span class="muted small" id="standKopf"></span><button type="button" id="mini" class="mini st-leer" hidden></button></div>
   <nav>
     <button data-tab="pruefen" class="on">Aufnahme prüfen</button>
-    <button data-tab="pu">Probeunterricht</button>
     <button data-tab="info">Grundlagen</button>
   </nav>
 </header>
@@ -209,27 +207,6 @@ table.r td,table.r th{border-top:1px solid var(--line);padding:6px 6px;text-alig
 </div>
 </section>
 
-<!-- ============ Reiter: Probeunterricht ============ -->
-<section id="tab-pu" hidden>
-<div class="lay">
-  <div class="card">
-    <h2>Probeunterricht Jgst. 5 auswerten</h2>
-    <p class="muted small">§ 3 Abs. 7 und § 2 Abs. 4 RSO. Gesamtnoten aus Deutsch und Mathematik eingeben.</p>
-    <div class="feld"><div class="lab">Deutsch</div><div class="seg" id="puD"></div></div>
-    <div class="feld"><div class="lab">Mathematik</div><div class="seg" id="puM"></div></div>
-    <div class="btns"><button class="btn zwei" id="puNeu">Nächstes Kind</button></div>
-  </div>
-  <div>
-    <div class="ampel st-leer" id="puAmpel"><div class="t"><span class="dot"></span><span>Noten auswählen</span></div></div>
-    <div class="card small">
-      <b>Regel:</b> bestanden, wenn in einem Fach mindestens Note 3 und im anderen mindestens Note 4.
-      Zweimal Note 4: Aufnahme auf Antrag der Erziehungsberechtigten. Die erfolglose Teilnahme wird auf dem Übertrittszeugnis vermerkt.
-      Ein zweiter Probeunterricht im selben Kalenderjahr ist nicht möglich (§ 3 Abs. 3 RSO).
-    </div>
-  </div>
-</div>
-</section>
-
 <!-- ============ Reiter: Grundlagen ============ -->
 <section id="tab-info" hidden>
   <div class="card" id="infoInhalt"></div>
@@ -295,8 +272,7 @@ const R = {
     A:  ['Anmeldung durch die Erziehungsberechtigten aufnehmen (§ 2 Abs. 1 RSO); Zeugnis zu den Unterlagen nehmen.'],
     P:  ['Anmeldung aufnehmen; Ende der Probezeit festhalten (in der Regel Termin des Zwischenzeugnisses, mit Nachholfrist deren Ablauf).',
          'Vor Ende der Probezeit: Empfehlung der Klassenkonferenz einholen, Entscheidung durch die Schulleitung (§ 7 Abs. 2 RSO). Verlängerung aus besonderen Gründen bis Schuljahresende möglich (§ 7 Abs. 4 RSO).'],
-    PU: ['Zum Probeunterricht anmelden (Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien).',
-         'Ergebnis im Reiter „Probeunterricht“ auswerten.'],
+    PU: ['Zum Probeunterricht anmelden (Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien).'],
     AP: ['Termin für die Aufnahmeprüfung vergeben: schriftlich in Deutsch, Englisch, Mathematik, gegebenenfalls mündlich; in der Regel alle Vorrückungsfächer der vorhergehenden Jgst. (§ 6 Abs. 1 RSO).',
          'Fächer entfallen ohne bisherigen Pflichtunterricht sowie bei mindestens Note 4 (Gymnasium, Wirtschaftsschule, M-Klasse) bzw. mindestens Note 2 (Mittelschule) im Jahreszeugnis.',
          'Entscheidung über das Bestehen durch die Schulleitung (§ 6 Abs. 2 RSO); danach Probezeit (§ 7 RSO).'],
@@ -311,7 +287,7 @@ const S = { j: null, f: {} };   // Zustand nur im Arbeitsspeicher, keine Speiche
 /* ---------- Reiter ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['pruefen', 'pu', 'info'].forEach(t => $('tab-' + t).hidden = t !== b.dataset.tab);
+  ['pruefen', 'info'].forEach(t => $('tab-' + t).hidden = t !== b.dataset.tab);
 });
 
 /* ---------- Schuljahr ---------- */
@@ -634,7 +610,7 @@ function massnahmen(c) {
 
   if (j === 5) {
     if (!f) add('Probeunterricht', 'offen', offen);
-    else if (s === 'PU') add('Probeunterricht', 'an', 'In Deutsch und Mathematik: Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien; Auswertung im Reiter „Probeunterricht“.', '§ 3 RSO', 'Realschule (Durchführung); zweimal Note 4: Aufnahme auf Antrag der Eltern');
+    else if (s === 'PU') add('Probeunterricht', 'an', 'In Deutsch und Mathematik: Haupttermin im Mai, Nachholtermin in den letzten Tagen der Sommerferien.', '§ 3 RSO', 'Realschule (Durchführung); zweimal Note 4: Aufnahme auf Antrag der Eltern');
     else if (X) add('Probeunterricht', 'zu', f.par.indexOf('§ 3 Abs. 3') >= 0 ? 'Kein zweiter Probeunterricht im selben Kalenderjahr.' : 'Für diesen Fall nicht vorgesehen.', f.par);
     else if (s === 'E') add('Probeunterricht', 'pruef', 'Einzelfall: Ob ein Probeunterricht nötig ist, klärt die Schulleitung.', '§§ 2, 3 RSO', 'Schulleitung');
     else add('Probeunterricht', 'nein', f.text, f.par);
@@ -841,26 +817,6 @@ function drucken() {
   window.print();
 }
 
-/* ---------- Probeunterricht ---------- */
-const PU = { d: null, m: null };
-function puAuswerten() {
-  const a = $('puAmpel');
-  if (!PU.d || !PU.m) { a.className = 'ampel st-leer'; a.innerHTML = '<div class="t"><span class="dot"></span><span>Noten auswählen</span></div>'; return; }
-  const d = +PU.d, m = +PU.m;
-  let k, t, s;
-  if ((d <= 3 && m <= 4) || (m <= 3 && d <= 4)) { k = 'gruen'; t = 'Bestanden'; s = 'Aufnahme in Jgst. 5 (§ 3 Abs. 7 RSO)'; }
-  else if (d === 4 && m === 4) { k = 'gelb'; t = 'Aufnahme auf Antrag der Eltern'; s = 'Zweimal Note 4: nicht bestanden, Aufnahme aber auf Antrag der Erziehungsberechtigten (§ 2 Abs. 4 RSO)'; }
-  else { k = 'rot'; t = 'Nicht bestanden'; s = 'Vermerk auf dem Übertrittszeugnis, Übertrittszeugnis zurück an die Erziehungsberechtigten (§ 3 Abs. 7 RSO)'; }
-  a.className = 'ampel st-' + k;
-  a.innerHTML = `<div class="t"><span class="dot"></span><span class="pu-gross">${t}</span></div><div class="s">Deutsch ${d} · Mathematik ${m} – ${s}</div>`;
-}
-function puInit() {
-  PU.d = PU.m = null;
-  seg($('puD'), [1, 2, 3, 4, 5, 6], x => { PU.d = x; puAuswerten(); });
-  seg($('puM'), [1, 2, 3, 4, 5, 6], x => { PU.m = x; puAuswerten(); });
-  puAuswerten();
-}
-
 /* ---------- Grundlagen ---------- */
 function info() {
   $('infoInhalt').innerHTML = `
@@ -903,10 +859,9 @@ $('sj').addEventListener('change', auswerten);
 $('drucken').onclick = drucken;
 $('mini').onclick = () => $('ampel').scrollIntoView({ behavior: 'smooth', block: 'center' });
 $('neu').onclick = neu;
-$('puNeu').onclick = puInit;
 $('standKopf').textContent = 'Regelstand ' + R.stand;
 $('fussBild').textContent = R.disclaimer;
-neu(); puInit(); info();
+neu(); info();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 </script>
